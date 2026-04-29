@@ -1,0 +1,121 @@
+services:
+
+  azurite:
+    image: mcr.microsoft.com/azure-storage/azurite
+    container_name: azurite
+    restart: unless-stopped
+    ports:
+      - "10000:10000"
+      - "10001:10001"
+      - "10002:10002"
+    command: "azurite --blobHost 0.0.0.0 --queueHost 0.0.0.0"
+    networks:
+      - app-network
+
+  fn-save-sql:
+    build:
+      context: ./fn-save-sql
+      dockerfile: Dockerfile
+
+    container_name: fn-save-sql
+
+    ports:
+      - "8080:80"
+
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+
+      AzureWebJobsStorage: DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://azurite:10000/devstoreaccount1;QueueEndpoint=http://azurite:10001/devstoreaccount1;TableEndpoint=http://azurite:10002/devstoreaccount1;
+
+      FUNCTIONS_WORKER_RUNTIME: dotnet-isolated
+
+      SqlConnectionString: Host=db;Port=5432;Database=dotnet10db;Username=postgres;Password=postgres
+
+    depends_on:
+      - azurite
+      - db
+
+    restart: unless-stopped
+
+    networks:
+      - app-network
+  
+  fn-simples:
+    build:
+      context: ./fn-simples
+      dockerfile: Dockerfile
+
+    container_name: fn-simples
+
+    ports:
+      - "8081:80"
+
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+
+      AzureWebJobsStorage: DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://azurite:10000/devstoreaccount1;QueueEndpoint=http://azurite:10001/devstoreaccount1;TableEndpoint=http://azurite:10002/devstoreaccount1;
+
+      FUNCTIONS_WORKER_RUNTIME: dotnet-isolated
+
+    depends_on:
+      - azurite
+
+    restart: unless-stopped
+
+    networks:
+      - app-network
+
+  fn-tempo:
+    build:
+      context: ./fn-tempo
+      dockerfile: Dockerfile
+
+    container_name: fn-tempo
+
+    ports:
+      - "8082:80"
+
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+
+      AzureWebJobsStorage: DefaultEndpointsProtocol=http;AccountName=devstoreaccount1;AccountKey=Eby8vdM02xNOcqFlqUwJPLlmEtlCDXJ1OUzFT50uSRZ6IFsuFq2UVErCz4I6tq/K1SZFPTOtr/KBHBeksoGMGw==;BlobEndpoint=http://azurite:10000/devstoreaccount1;QueueEndpoint=http://azurite:10001/devstoreaccount1;TableEndpoint=http://azurite:10002/devstoreaccount1;
+
+      FUNCTIONS_WORKER_RUNTIME: dotnet-isolated
+
+    depends_on:
+      - azurite
+
+    restart: unless-stopped
+
+    networks:
+      - app-network
+
+  db:
+    image: postgres:16-alpine
+
+    container_name: dotnet10db
+
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: dotnet10db
+
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+    restart: unless-stopped
+
+    networks:
+      - app-network
+
+volumes:
+  pgdata:
+
+networks:
+  app-network:

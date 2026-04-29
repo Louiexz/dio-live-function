@@ -1,56 +1,60 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
+using System.Net;
 using System.Threading.Tasks;
-using Microsoft.Azure.Functions.Worker.Extensions.Sql;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Azure.Functions.Worker.Http;
 using Microsoft.Extensions.Logging;
 using Newtonsoft.Json;
+using Npgsql;
 using fn_save_sql.Model;
 
 namespace AzureSQL.ToDo
 {
-    public static class PostToDo
+    public class PostToDo
     {
-        // create a new ToDoItem from body object
-        // uses output binding to insert new item into ToDo table
-        [Function(nameof(PostToDo))]
-        public static async Task<OutputType> Run(
-            [HttpTrigger(AuthorizationLevel.Function, "post", Route = "PostFunction")] HttpRequestData req,
+        [Function("PostToDo")]
+        public async Task<HttpResponseData> Run(
+            [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "PostFunction")]
+            HttpRequestData req,
             FunctionContext executionContext)
         {
             var logger = executionContext.GetLogger("PostToDo");
-            logger.LogInformation("C# HTTP trigger function processed a request.");
 
             string requestBody = await new StreamReader(req.Body).ReadToEndAsync();
-            ToDoItem toDoItem = JsonConvert.DeserializeObject<ToDoItem>(requestBody);
 
-            // generate a new id for the todo item
+            ToDoItem toDoItem =
+                JsonConvert.DeserializeObject<ToDoItem>(requestBody);
+
             toDoItem.Id = Guid.NewGuid();
 
-            // set Url from env variable ToDoUri
-            toDoItem.url = "google.com/" + "?id=" + toDoItem.Id.ToString();
+            toDoItem.url = "google.com?id=" + toDoItem.Id;
 
-            // if completed is not provided, default to false
-            if (toDoItem.completed == null)
-            {
-                toDoItem.completed = false;
-            }
+            toDoItem.completed ??= false;
 
-            return new OutputType()
-            {
-                ToDoItem = toDoItem,
-                HttpResponse = req.CreateResponse(System.Net.HttpStatusCode.Created)
-            };
+            string connString =
+                Environment.GetEnvironmentVariable("SqlConnectionString");
+
+            await using var conn = new NpgsqlConnection(connString);
+
+            await conn.OpenAsync();
+
+            var cmd = new NpgsqlCommand(
+                @"INSERT INTO todo (id, url, completed)
+                  VALUES (@id, @url, @completed)",
+                conn);
+
+            cmd.Parameters.AddWithValue("id", toDoItem.Id);
+            cmd.Parameters.AddWithValue("url", toDoItem.url);
+            cmd.Parameters.AddWithValue("completed", toDoItem.completed);
+
+            await cmd.ExecuteNonQueryAsync();
+
+            var response = req.CreateResponse(HttpStatusCode.Created);
+
+            await response.WriteStringAsync("ToDo criado");
+
+            return response;
         }
-    }
-
-    public class OutputType
-    {
-        [SqlOutput("dbo.ToDo", connectionStringSetting: "SqlConnectionString")]
-        public ToDoItem ToDoItem { get; set; }
-
-        public HttpResponseData HttpResponse { get; set; }
     }
 }

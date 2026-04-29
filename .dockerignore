@@ -1,0 +1,43 @@
+# Archivos y carpetas comunes de desarrollo
+*.user
+*.suo
+*.cache
+*.log
+.vs
+.vscode
+.idea
+*.md
+.gitignore
+
+bin/
+obj/
+.git/
+.vscode/
+.idea/
+node_modules/
+Dockerfile
+docker-compose.yml
+*.user
+*.suo
+
+# Archivos de publicación local (si no se usan en el contexto de build)
+publish/
+
+# Archivos de configuración local y secretos
+appsettings.Development.json
+*.pfx
+*.pem
+.env
+.env.*
+!.env.example
+
+# Caché de NuGet local (la imagen Docker tendrá su propia caché o descargará lo necesario)
+# Nota: A veces se puede incluir .nuget si se usa caché montada, pero por defecto se excluye para evitar inconsistencias
+.nuget
+
+# Archivos de IDE y herramientas
+*.csproj.user
+
+# Archivos de sistema operativo
+Thumbs.db
+.DS_Store

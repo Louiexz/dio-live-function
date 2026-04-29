@@ -15,10 +15,10 @@ namespace fn_intput_blob
         }
 
         [Function(nameof(Function1))]
-        [BlobOutput("output/{name}-output.txt", Connection = "live-dio")]
+        [BlobOutput("output/{name}-output.txt", Connection = "ServiceBusConnection")]
         public static string Run(
-            [BlobTrigger("samples-workitems/{name}", Connection = "live-dio")] string myTriggerItem,
-            [BlobInput("samples-workitems/{name}", Connection = "live-dio")] string myBlob,
+            [BlobTrigger("samples-workitems/{name}", Connection = "ServiceBusConnection")] string myTriggerItem,
+            [BlobInput("samples-workitems/{name}", Connection = "ServiceBusConnection")] string myBlob,
             FunctionContext context)
         {
             var logger = context.GetLogger("BlobFunction");
@@ -28,7 +28,5 @@ namespace fn_intput_blob
             // Blob Output
             return "blob-output content";
         }
-
-
     }
 }
